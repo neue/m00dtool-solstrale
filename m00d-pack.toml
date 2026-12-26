@@ -1,0 +1,49 @@
+# m00d's Render Solstrale as a node pack: the same renderer in a worker of its own. See
+# README.md, and m00d's docs/EXTERNAL_NODES.md for what each field means.
+
+[pack]
+id = "m00dtool-solstrale"
+name = "Solstrale"
+version = "0.1.0"
+api = 1
+description = "Renders a 3D scene with the Solstrale path tracer, on the GPU, in a native Rust worker."
+authors = ["neue"]
+
+[worker]
+protocol = 1
+exe = "m00dtool-solstrale-worker"
+built = ["worker/target/release/m00dtool-solstrale-worker"]
+build = ["cargo", "build", "--release", "--locked", "--manifest-path", "worker/Cargo.toml"]
+# It reports twice a second, whatever it is at.
+timeout_ms = 30000
+# A 4K picture of 65536 samples takes most of a day.
+max_ms = 86400000
+
+[[node]]
+id = "render"
+kind = "process"
+title = "Render Solstrale (External)"
+category = "generators"
+description = "Renders a 3D scene's mesh with the Solstrale path tracer, in a worker of its own"
+icon = "icons/render.svg"
+size = [280, 368]
+inputs  = [{ name = "scene", type = "scene", detail = "detail", max_side = 64 }]
+outputs = [
+  { name = "image", type = "image", size = ["canvasWidth", "canvasHeight"], partial = true },
+  { name = "engine", type = "engine" },
+]
+# As the built-in's, key for key, but for its Domain, which its picture does not depend on.
+params = [
+  { key = "canvasWidth", kind = "number", default = 0, min = 0, max = 4096, step = 16, int = true, wire = true, label = "Width (0: scene's)" },
+  { key = "canvasHeight", kind = "number", default = 0, min = 0, max = 4096, step = 16, int = true, wire = true, label = "Height (0: scene's)" },
+  { key = "progress", kind = "header", label = "Progress", info = "status" },
+  { key = "samples", kind = "number", default = 256, min = 1, max = 65536, step = 16, int = true, label = "Samples" },
+  { key = "bounces", kind = "number", default = 8, min = 1, max = 32, step = 1, int = true, label = "Bounces" },
+  { key = "detail", kind = "combo", default = "Medium", values = ["Draft", "Medium", "Fine", "Ultra"], label = "Mesh" },
+  { key = "denoise", kind = "toggle", default = false, label = "Denoise" },
+  { key = "skySection", kind = "section", label = "Sky" },
+  { key = "backgroundColor", kind = "color", default = "#cbced4", label = "Sky Color" },
+  { key = "lookSection", kind = "section", label = "Look" },
+  { key = "toneMap", kind = "combo", default = "Neutral", values = ["None", "Neutral", "AgX", "ACES"], label = "Tone Map" },
+  { key = "exposure", kind = "slider", default = 0.0, min = -8.0, max = 8.0, label = "Exposure" },
+]

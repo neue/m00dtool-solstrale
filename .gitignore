@@ -1,0 +1,5 @@
+# The worker's build, by `packs build` or cargo.
+target/
+# Prebuilt workers go with a release, not in the source.
+bin/
+.DS_Store
