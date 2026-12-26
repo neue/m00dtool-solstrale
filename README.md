@@ -1,5 +1,7 @@
 # m00dtool-solstrale
 
+An example implementation of an external rendering engine node.
+
 A renderer of 3D scenes for [m00d](https://github.com/neue/m00d-tool) as a node pack (API 1):
 [Solstrale](https://github.com/DanielPettersson/solstrale-rust), Daniel Pettersson's path
 tracer, on the GPU, in a native Rust worker.
