@@ -726,6 +726,10 @@ pub struct Camera {
     /// The height follows from the output's shape.
     pub half_width: f64,
     pub parallel: bool,
+    /// The radius of its lens, 0 for a pinhole. Above 0 the picture is sharp `distance`
+    /// ahead: a ray starts anywhere on a disc that wide about `position`, across `right` and
+    /// `up`, and goes through where the pinhole's ray is at that distance.
+    pub lens_radius: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -920,6 +924,7 @@ impl Camera {
             distance: number(said, "distance")?,
             half_width: number(said, "half_width")?,
             parallel: said["parallel"].as_bool().unwrap_or(false),
+            lens_radius: number(said, "lens_radius")?,
         })
     }
 }

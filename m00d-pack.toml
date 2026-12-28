@@ -26,7 +26,7 @@ title = "Render Solstrale (External)"
 category = "generators"
 description = "Renders a 3D scene's mesh with the Solstrale path tracer, in a worker of its own"
 icon = "icons/render.svg"
-size = [280, 368]
+size = [280, 392]
 inputs  = [{ name = "scene", type = "scene", detail = "detail", max_side = 64 }]
 outputs = [
   { name = "image", type = "image", size = ["canvasWidth", "canvasHeight"], partial = true },
@@ -36,6 +36,7 @@ outputs = [
 params = [
   { key = "canvasWidth", kind = "number", default = 0, min = 0, max = 4096, step = 16, int = true, wire = true, label = "Width (0: scene's)" },
   { key = "canvasHeight", kind = "number", default = 0, min = 0, max = 4096, step = 16, int = true, wire = true, label = "Height (0: scene's)" },
+  { key = "camera", kind = "combo", default = "Editor", values = ["Editor"], label = "Camera" },
   { key = "progress", kind = "header", label = "Progress", info = "status" },
   { key = "samples", kind = "number", default = 256, min = 1, max = 65536, step = 16, int = true, label = "Samples" },
   { key = "bounces", kind = "number", default = 8, min = 1, max = 32, step = 1, int = true, label = "Bounces" },

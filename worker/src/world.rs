@@ -34,6 +34,10 @@ const BALL_LEAST: f64 = 5e-3;
 /// a speck of any size to speak of would be a dark dot in a view from straight above or below.
 /// It is still a light in the count. See [`lights_rounded`].
 const SPECK: f64 = 1e-9;
+/// The furthest a lens is focused, in what it is from the camera to the far side of the scene.
+/// Solstrale sees nothing nearer than a thousandth of its focus, so one at infinity would leave
+/// nothing to see. From here on the scene is blurred within a twentieth of what it is at infinity.
+const FOCUS_FAR: f64 = 20.0;
 
 fn v(p: V3) -> Vec3 {
     Vec3::new(p[0], p[1], p[2])
@@ -66,7 +70,7 @@ impl Stage {
     pub fn camera(&self, lens: &Lens) -> CameraConfig {
         CameraConfig {
             vertical_fov_degrees: lens.fov,
-            aperture_size: 0.0,
+            aperture_size: lens.aperture * self.shrink,
             look_from: self.put(lens.from),
             look_at: self.put(lens.at),
             up: v(lens.up),
@@ -74,20 +78,22 @@ impl Stage {
     }
 }
 
-/// The scene's camera as Solstrale has one: where it is, what it looks at, which way is up,
-/// and the angle it sees from top to bottom, degrees.
+/// The scene's camera as Solstrale has one: where it is, what it looks at, which is where it
+/// is sharp, which way is up, the angle it sees from top to bottom, degrees, and how wide its
+/// lens is open, 0 for a pinhole.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lens {
     from: V3,
     at: V3,
     up: V3,
     fov: f64,
+    aperture: f64,
 }
 
 impl Lens {
     /// Solstrale's camera for the scene's, for a picture of `size`. It has no parallel camera:
     /// such a view is taken from far enough off, through a lens long enough, that nothing of it
-    /// converges.
+    /// converges, and has no lens to blur by.
     pub fn of(camera: &Camera, size: (u32, u32), stage: &Stage) -> Self {
         let shape = f64::from(size.1) / f64::from(size.0);
         let (from, at, tan) = if camera.parallel {
@@ -95,10 +101,15 @@ impl Lens {
             let from = along(camera.target, camera.forward, -far);
             (from, camera.target, camera.half_width * shape / far)
         } else {
-            let at = along(camera.position, camera.forward, camera.distance.max(1.0));
+            let off: f64 = (0..3).map(|i| (stage.centre[i] - camera.position[i]).powi(2)).sum();
+            // A pinhole is sharp wherever it is focused, so no further than the scene will do.
+            let far = if camera.lens_radius > 0.0 { FOCUS_FAR } else { 1.0 };
+            let focus = camera.distance.min((off.sqrt() + stage.radius) * far).max(1.0);
+            let at = along(camera.position, camera.forward, focus);
             (camera.position, at, camera.half_width * shape)
         };
-        Self { from, at, up: camera.up, fov: 2.0 * tan.atan().to_degrees() }
+        let aperture = if camera.parallel { 0.0 } else { 2.0 * camera.lens_radius };
+        Self { from, at, up: camera.up, fov: 2.0 * tan.atan().to_degrees(), aperture }
     }
 }
 
@@ -310,6 +321,7 @@ pub mod tests {
         distance: 900.0,
         half_width: 0.36,
         parallel: false,
+        lens_radius: 0.0,
     };
 
     /// A pyramid of 100 to a side, with its point towards a front view and no base.
@@ -367,7 +379,17 @@ pub mod tests {
         assert!(((seen.fov / 2.0).to_radians().tan() * far - 162.0).abs() < 1e-6);
         // On the stage it is as many times nearer.
         let near = stage.camera(&Lens::of(&FRONT, (64, 64), &stage));
-        assert_eq!((near.look_from.z, near.look_at.z), (-45.0, 0.0));
+        assert_eq!((near.look_from.z, near.look_at.z, near.aperture_size), (-45.0, 0.0, 0.0));
+        // A lens is as wide as the camera's, as many times smaller, and sharp where it looks.
+        let open = Camera { lens_radius: 10.0, ..FRONT };
+        let wide = stage.camera(&Lens::of(&open, (64, 64), &stage));
+        assert_eq!((wide.aperture_size, wide.look_at.z), (20.0 * 45.0 / 900.0, 0.0));
+        assert_eq!(Lens::of(&Camera { parallel: true, ..open }, (64, 64), &stage).aperture, 0.0);
+        // Focused at infinity it is still near enough for Solstrale to see the scene.
+        let away = |camera: &Camera| Lens::of(camera, (64, 64), &stage).at[2] + 900.0;
+        assert_eq!(away(&Camera { distance: 1e6, ..FRONT }), 1100.0);
+        assert_eq!(away(&Camera { distance: 1e6, ..open }), 22000.0);
+        assert_eq!(away(&Camera { distance: 5000.0, ..open }), 5000.0);
     }
 
     #[test]

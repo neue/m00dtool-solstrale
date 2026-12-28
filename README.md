@@ -19,6 +19,7 @@ or link its `engine` to a modeller, which then draws its own picture with it.
 | Param | |
 |---|---|
 | **Width**, **Height** | The picture's size. 0 is the scene's own, and with one of the two given the other keeps the scene's shape |
+| **Camera** | What the picture is seen through: `Editor`, the modeller's view, or a camera of the scene, with its depth of field where that is on |
 | **Samples** | How often each pixel is traced. More is less grain |
 | **Bounces** | How far light is followed from surface to surface |
 | **Mesh** | How finely m00d turns the scene into triangles |
